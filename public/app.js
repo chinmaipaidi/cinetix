@@ -5,7 +5,7 @@ import { adminPage } from './admin.js'
 
 const page=parts[0]||'home'
 const admin=page==='admin'
-const brand='<a class="brand" href="/" aria-label="CINÉTIX home"><span class="brand-mark" aria-hidden="true"></span>CINÉTIX</a>'
+const brand='<a class="brand" href="'+(admin?'/admin':'/')+'" aria-label="'+(admin?'CINÉTIX staff overview':'CINÉTIX home')+'"><span class="brand-mark" aria-hidden="true"></span>CINÉTIX</a>'
 const links=[['/','Home'],['/movies','Movies'],['/theatres','Theatres'],['/bookings','My Bookings']]
 function masthead(){
   $('#header').innerHTML='<div class="mast shell">'+brand+(admin?'<span class="muted">Cinema operations</span>':'<nav aria-label="Main navigation">'+links.map(([url,label])=>'<a href="'+url+'" '+(location.pathname===url?'aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav>')+
