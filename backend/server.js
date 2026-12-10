@@ -32,6 +32,7 @@ class SqliteSessions extends session.Store {
   }
 }
 const app=express()
+if(production&&process.env.RENDER==='true') app.set('trust proxy',1)
 app.disable('x-powered-by')
 app.use((req,res,next)=>{
   res.set({'X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','X-Frame-Options':'DENY',

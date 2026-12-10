@@ -57,7 +57,7 @@ Run `npm.cmd test` for the API integration tests. They create and remove an isol
 The sample artwork uses bundled photography for fictional films and theatres. [Unsplash license](https://unsplash.com/license).
 ## Deployment
 
-The same Express server serves the site and API. Deploy it as a Node web service. On Render, use the directory containing package.json as the root, npm ci as the build command, and set HOST to 0.0.0.0. Render supplies PORT. Set NODE_ENV to production, a private SESSION_SECRET, and custom demo account credentials. Enable Express trust proxy before session middleware when deploying behind Render's HTTPS proxy so secure cookies work.
+The same Express server serves the site and API. Deploy it as a Node web service. On Render, use the directory containing package.json as the root, npm ci as the build command, and set HOST to 0.0.0.0. Render supplies PORT. Set NODE_ENV to production, a private SESSION_SECRET, and custom demo account credentials. On Render, the server automatically enables Express proxy trust for secure session cookies.
 
 For persistent SQLite and poster uploads, attach a Render disk at /var/data, set DB_PATH=/var/data/cinetix.sqlite, and use:
 
