@@ -76,9 +76,8 @@ export const icon=name=>'<svg class="icon" viewBox="0 0 24 24" fill="none" strok
 export function seatGrid(seats,chosen=new Set(),isAdmin=false){
   const cols=Math.max(0,...seats.map(s=>s.x))+1
   const rows=[...new Set(seats.map(s=>s.y))].sort((a,b)=>a-b)
-  const width=matchMedia('(max-width:600px)').matches?44:36
   const codes={locked:'L',booked:'B',blocked:'×',maintenance:'M',selected:'✓'}
-  return '<div class="room"><div class="screen-line">Screen</div><div class="seat-grid" style="grid-template-columns:25px repeat('+cols+','+width+'px)">'+rows.map((y,i)=>{
+  return '<div class="room"><div class="screen-line">Screen</div><div class="seat-grid" style="grid-template-columns:25px repeat('+cols+',var(--seat-cell))">'+rows.map((y,i)=>{
     const row=seats.filter(s=>s.y===y)
     return '<span style="grid-row:'+(i+1)+';grid-column:1" class="muted row-label">'+esc(row[0].row)+'</span>'+row.map(s=>{
       const picked=chosen.has(s.id)||s.state==='selected',status=picked?'selected':s.state||'available'

@@ -541,3 +541,28 @@ button:disabled{opacity:.68;transform:none}
 
 .theatre-filter-actions{gap:8px}
 @media(max-width:600px){.theatre-filter-actions{flex:1 0 100%}}
+
+/* Keep the seating map aligned as the viewport changes. */
+.seat-grid{--seat-cell:36px}
+@media(max-width:600px){
+ .seat-grid{--seat-cell:44px}
+ .table-wrap{border:0;border-radius:0;background:none;overflow:visible}
+ .table-wrap table,.table-wrap tbody{display:block}
+ .table-wrap thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .table-wrap tbody{display:grid;gap:9px}
+ .table-wrap tbody tr{display:block;padding:7px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+ .table-wrap td{display:grid;grid-template-columns:minmax(74px,32%) minmax(0,1fr);align-items:start;gap:8px;padding:5px 0;border:0;overflow-wrap:anywhere}
+ .table-wrap td::before{content:attr(data-label);color:var(--muted);font-size:.75rem;font-weight:700}
+ .table-wrap td.table-actions{display:block}
+ .table-wrap td.table-actions::before,.table-wrap td:empty{display:none}
+ .table-wrap td.table-actions .row{gap:6px}
+ .table-wrap td.table-actions .btn{min-height:44px}
+ .theatre-filters :is(input,select){width:100%}
+}
+@media(max-width:360px){
+ .mast nav a{min-height:44px;font-size:.75rem}
+ .movie .book,.movie .film-info{overflow-wrap:anywhere}
+ .movie .book .icon{width:14px}
+ .showtimes .show-option{white-space:normal}
+ .booking-page .ticket-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

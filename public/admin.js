@@ -3,7 +3,15 @@ import { $, $$,main,dialog,esc,params,api,heading,empty,btn,image,input,select,e
 const navigation=[['dashboard','Overview'],['movies','Movies'],['theatres','Theatres & screens'],['shows','Shows'],['seats','Seat management'],['bookings','Bookings'],['payments','Payments'],['scanner','QR scanner'],['check-ins','Check-in history'],['settings','Settings']]
 const base='/admin/'
 const categories=['Regular','Premium','VIP','Recliner']
-const table=(headers,rows)=>rows.length?'<div class="table-wrap"><table><thead><tr>'+headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':empty('No records match this view.')
+function table(headers,rows){
+  if(!rows.length) return empty('No records match this view.')
+  return '<div class="table-wrap"><table role="table"><thead role="rowgroup"><tr role="row">'+
+    headers.map(header=>'<th role="columnheader" scope="col">'+esc(header||'Actions')+'</th>').join('')+
+    '</tr></thead><tbody role="rowgroup">'+rows.map(row=>'<tr role="row">'+
+    row.map((cell,index)=>'<td role="cell" class="'+(!headers[index]||headers[index]==='Actions'?'table-actions':'')+
+      '" data-label="'+esc(headers[index]||'Actions')+'">'+cell+'</td>').join('')+
+    '</tr>').join('')+'</tbody></table></div>'
+}
 const txt=values=>values.map(esc)
 const edit=(type,id,label='Edit')=>btn(base+type+'?edit='+id,label)
 function searchable(target,render,rows,fields={}){
@@ -459,7 +467,7 @@ async function dashboard(section){
     input('date','Show date',params.get('date')||'','date')+'<button class="primary">Filter overview</button></form>'+
     '<dl class="stats">'+counts(metrics)+'</dl>'+
     '<section class="overview-section"><div class="row spread"><h2>Upcoming shows</h2>'+btn('/admin/shows','View schedule')+'</div>'+
-    table(['Movie','Theatre','Screen','Starts'],data.upcoming.map(s=>txt([s.title,s.theatre,s.screen,clock(s.starts)])))+'</section>'+
+    table(['Movie','Theatre','Screen','Starts'],data.upcoming.map(s=>txt([s.title,s.theatre+' · '+s.city,s.screen,clock(s.starts)])))+'</section>'+
     '<section class="overview-section"><div class="row spread"><h2>Recent bookings</h2>'+btn('/admin/bookings','View bookings')+'</div>'+
     bookingTable(data.bookings)+'</section><details class="panel overview-details"><summary>Seat and venue totals</summary>'+
     '<dl class="overview-counts">'+counts(remaining)+'</dl></details>'+

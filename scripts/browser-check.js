@@ -25,7 +25,17 @@ const capture=async(page,file)=>{
   captures.push(file)
 }
 const layout=async page=>{
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal page overflow at '+page.viewportSize().width)
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),
+    'Horizontal page overflow at '+page.viewportSize().width+'px on '+new URL(page.url()).pathname)
+}
+const checkedWidths=[320,360,390,768,1024,1440,1728]
+async function responsive(page){
+  const original=page.viewportSize()
+  for(const width of checkedWidths){
+    await page.setViewportSize({width,height:original.height})
+    await layout(page)
+  }
+  await page.setViewportSize(original)
 }
 try{
   await fs.mkdir('screenshots',{recursive:true})
@@ -54,7 +64,7 @@ try{
   await home.getByRole('heading',{name:'Showtimes',exact:true}).waitFor()
   await home.evaluate(()=>window.scrollTo(0,0))
   await capture(home,'movie-desktop')
-  for(const width of [360,390,768,1024,1440,1728]){
+  for(const width of checkedWidths){
     const [context,page]=await create(width,900,false)
     await open(page,'/','The Meridian Line')
     await layout(page)
@@ -63,6 +73,10 @@ try{
     await layout(page)
     if(width===390)await capture(page,'movies-mobile')
     await open(page,'/theatres','Theatres')
+    await page.locator('.theatre-filter-actions').waitFor()
+    await layout(page)
+    await page.getByRole('link',{name:'View theatre'}).first().click()
+    await page.getByRole('heading',{name:'Showtimes',exact:true}).waitFor()
     await layout(page)
     await context.close()
   }
@@ -95,8 +109,14 @@ try{
     await page.locator('.seat.available').first().click()
     await page.locator('.seat.selected').nth(i).waitFor()
   }
-  await layout(page)
-  assert.match(await page.locator('.seat.selected').first().getAttribute('aria-label'),/,(.*), selected$/)
+  await responsive(page)
+  for(const [width,expected] of [[320,44],[1440,36]]){
+    await page.setViewportSize({width,height:844})
+    const cell=await page.locator('.seat').first().boundingBox()
+    assert.equal(cell.width,expected)
+  }
+  await page.setViewportSize({width:390,height:844})
+  assert.match(await page.locator('.seat.selected').first().getAttribute('aria-label'),/, selected(?:, wheelchair accessible)?$/)
   await capture(page,'seats-mobile')
   await page.setViewportSize({width:1440,height:1000})
   await page.reload()
@@ -105,14 +125,17 @@ try{
   await page.setViewportSize({width:390,height:844})
   await page.getByRole('link',{name:'Continue',exact:true}).click()
   await page.getByRole('heading',{name:'Review your booking'}).waitFor()
+  await responsive(page)
   await capture(page,'checkout-mobile')
   await page.getByRole('link',{name:'Proceed to payment'}).click()
   await page.getByRole('button',{name:'Simulate failed payment'}).click()
   await page.getByRole('alert').filter({hasText:'Payment simulation failed'}).waitFor()
+  await responsive(page)
   await capture(page,'payment-mobile')
   await page.getByRole('button',{name:'Simulate successful payment'}).click()
   await page.getByRole('heading',{name:'Booking confirmed'}).waitFor()
   await page.locator('.ticket img').waitFor()
+  await responsive(page)
   const qr=await page.request.get(base+await page.locator('.ticket img').getAttribute('src'))
   assert.ok(qr.ok())
   simulatedQr='data:image/png;base64,'+(await qr.body()).toString('base64')
@@ -127,6 +150,7 @@ try{
   await capture(page,'ticket-mobile')
   await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'My Bookings'}).click()
   await page.getByRole('link',{name:'View booking'}).first().waitFor()
+  await responsive(page)
   await capture(page,'my-bookings-mobile')
   await page.setViewportSize({width:1440,height:900})
   await capture(page,'my-bookings-desktop')
@@ -141,6 +165,8 @@ try{
   await admin.getByLabel('Password',{exact:true}).fill(process.env.DEMO_ADMIN_PASSWORD||'AdminCinema2026')
   await admin.getByRole('button',{name:'Sign in',exact:true}).click()
   await admin.getByRole('heading',{name:'Overview',exact:true}).waitFor()
+  await admin.locator('.stats').waitFor()
+  await responsive(admin)
   await capture(admin,'admin-desktop')
   await open(admin,'/admin/theatres','Theatres & screens')
   await admin.getByRole('link',{name:'Manage screens'}).first().click()
@@ -162,10 +188,11 @@ try{
       canvas.width=640
       canvas.height=480
       const ctx=canvas.getContext('2d')
+      ctx.imageSmoothingEnabled=false
       const draw=()=>{
         ctx.fillStyle='white'
         ctx.fillRect(0,0,640,480)
-        ctx.drawImage(image,200,120,240,240)
+        ctx.drawImage(image,170,90,300,300)
       }
       draw()
       setInterval(draw,100)
@@ -176,6 +203,7 @@ try{
   await admin.setViewportSize({width:390,height:844})
   await layout(admin)
   await admin.locator('select[name=theatre]').waitFor()
+  await responsive(admin)
   assert.ok(await admin.getByRole('button',{name:'Start camera'}).isDisabled())
   assert.ok(await admin.locator('select[name=date]').isDisabled())
   assert.ok(await admin.locator('select[name=show]').isDisabled())
@@ -189,6 +217,7 @@ try{
   await admin.getByRole('button',{name:'Verify ticket'}).click()
   await admin.getByRole('heading',{name:'Invalid ticket'}).waitFor()
   await capture(admin,'scanner-mobile')
+  await admin.setViewportSize({width:768,height:900})
   await admin.getByRole('button',{name:'Start camera'}).click()
   try {
     await admin.getByRole('heading',{name:'Wrong show'}).waitFor({timeout:12000})
@@ -199,12 +228,19 @@ try{
   }
   await admin.getByRole('button',{name:'Stop camera'}).click()
   results.push({browserCameraStreamDecoded:true})
+  await admin.setViewportSize({width:390,height:844})
   await capture(admin,'scanner-result-mobile')
   await admin.setViewportSize({width:768,height:900})
   await open(admin,'/admin/movies','Movies')
   await layout(admin)
   await admin.locator('table').first().waitFor()
   await capture(admin,'admin-movies-tablet')
+  await responsive(admin)
+  await admin.setViewportSize({width:320,height:850})
+  assert.equal(await admin.locator('td').first().evaluate(node=>getComputedStyle(node).display),'grid')
+  await capture(admin,'admin-movies-mobile')
+  await admin.setViewportSize({width:1440,height:900})
+  assert.equal(await admin.locator('td').first().evaluate(node=>getComputedStyle(node).display),'table-cell')
   await open(admin,'/admin/bookings','Bookings')
   await admin.getByLabel('Show date').waitFor()
   await open(admin,'/admin/check-ins','Check-in history')
@@ -212,6 +248,18 @@ try{
   await open(admin,'/admin/shows','Shows')
   await admin.getByRole('link',{name:'Edit',exact:true}).first().click()
   await admin.getByLabel('Regular override (₹)').waitFor()
+  const staffPages=[
+    ['/admin/theatres','Theatres & screens','a:has-text("Manage screens")'],
+    ['/admin/seats?show='+show.id,'Seat management','.room'],
+    ['/admin/payments','Payments','table'],
+    ['/admin/settings','Settings','#admin-view form']
+  ]
+  for(const [url,title,ready] of staffPages){
+    await open(admin,url,title)
+    await admin.locator(ready).first().waitFor()
+    await responsive(admin)
+  }
+  results.push({responsiveWidths:checkedWidths})
   await staff.close()
   assert.deepEqual(failures,[])
   console.log(JSON.stringify({captures,results,uncaughtBrowserErrors:failures},null,2))
